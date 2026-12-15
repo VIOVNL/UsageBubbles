@@ -16,8 +16,8 @@
     <Version>1.0.1</Version>
     <AssemblyTitle>Usage Bubbles</AssemblyTitle>
     <Product>Usage Bubbles</Product>
-    <Company>VIOVNL</Company>
-    <Copyright>Copyright (c) 2026 VIOVNL</Copyright>
+    <Company>Vibe coded with Claude</Company>
+    <Copyright>Copyright (c) 2026 Usage Bubbles contributors</Copyright>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 

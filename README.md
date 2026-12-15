@@ -2,6 +2,8 @@
 
 See how much of your Claude and Codex limits you have used, in small circles that stay on top of your screen.
 
+This tool is vibe coded: Claude made it. It turned out to be handy, so it is shared here for anyone to use.
+
 ![Four circles with waves inside. A drop falls in each time usage goes up.](docs/bubbles.webp)
 
 ## Download
@@ -28,6 +30,6 @@ The big circle is your weekly limit and the small one inside is your 5-hour limi
 
 - It asks the Claude Code and Codex programs on your PC for your usage, and sends nothing anywhere itself.
 - Settings are saved in `.usage-bubbles` in your user folder.
-- This is an independent project, not made or endorsed by Anthropic or OpenAI.
+- This is not an official Anthropic or OpenAI product.
 
 [MIT licence](LICENSE). The logos come from [Lobe Icons](THIRD-PARTY-NOTICES.md).
