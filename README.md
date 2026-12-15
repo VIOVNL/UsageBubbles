@@ -16,6 +16,8 @@ Windows may warn you the first time, because the file is not signed. Choose **Mo
 
 ## Use
 
+![A drawn Windows desktop with three circles grouped in the top right corner](docs/desktop.png)
+
 - **Drag** a circle to move it.
 - **Scroll** over it to make it bigger or smaller.
 - **Right-click** it for everything else: more accounts, names, groups and settings.
