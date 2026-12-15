@@ -26,6 +26,18 @@ The big circle is your weekly limit and the small one inside is your 5-hour limi
 
 ![The settings window, dark and light](docs/settings.png)
 
+## Light on your PC
+
+It is optimized to stay small and use very little.
+
+| What | Uses |
+|---|---|
+| File size | 2.8 MB |
+| Memory | about 7 MB |
+| CPU | about 0.5% of one core |
+
+Measured with two circles on screen. Claude Code or Codex also runs for a moment now and then to read your usage, which is not counted here.
+
 ## Good to know
 
 - It asks the Claude Code and Codex programs on your PC for your usage, and sends nothing anywhere itself.
