@@ -42,7 +42,7 @@ static class Shots
 
         Group("group-dark", true, 72);
         Group("group-light", false, 72);
-        Group("group-desktop", true, 44);
+        Group("group-desktop", true, 64);
 
         void Group(string name, bool dark, int size)
         {
