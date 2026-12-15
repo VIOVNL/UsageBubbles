@@ -24,7 +24,7 @@ static class Shots
         public readonly Rain Rain = new();
     }
 
-    /// <summary>Saves the animation's frames and a still picture of a group in both themes.</summary>
+    /// <summary>Saves the animation's frames and still pictures of groups.</summary>
     public static void Write(string folder)
     {
         Directory.CreateDirectory(folder);
@@ -40,25 +40,26 @@ static class Shots
             Alone(384, Provider.Claude, "Studio", Used(100, null), -1)
         ], Frames);
 
-        Group("group-dark", true);
-        Group("group-light", false);
+        Group("group-dark", true, 72);
+        Group("group-light", false, 72);
+        Group("group-desktop", true, 44);
 
-        void Group(string name, bool dark)
+        void Group(string name, bool dark, int size)
         {
             int width = 0;
             List<Actor> group = [];
             foreach (var (slice, p, r) in new[]
                 { (Slice.First, Provider.Claude, Used(42, 64)), (Slice.Middle, Provider.Codex, Used(18, null)), (Slice.Last, Provider.Claude, Used(76, 12)) })
             {
-                int left = slice == Slice.First ? 5 : 3, w = left + 72 + (slice == Slice.Last ? 5 : 3);
+                int left = slice == Slice.First ? 5 : 3, w = left + size + (slice == Slice.Last ? 5 : 3);
                 group.Add(new()
                 {
-                    X = width * Zoom, Y = 0, View = new(w * Zoom, 82 * Zoom, left * Zoom, 5 * Zoom, 72 * Zoom, 72, slice),
+                    X = width * Zoom, Y = 0, View = new(w * Zoom, (size + 10) * Zoom, left * Zoom, 5 * Zoom, size * Zoom, size, slice),
                     Scene = new(p, r, p.ToString(), new Settings(), dark, now)
                 });
                 width += w;
             }
-            Animate(folder, name, width, 82, group, 1);
+            Animate(folder, name, width, size + 10, group, 1);
         }
 
         Actor Alone(int x, Provider p, string name, Reading r, int rises) => new()
