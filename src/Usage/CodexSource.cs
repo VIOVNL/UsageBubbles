@@ -72,8 +72,7 @@ sealed class CodexSource(string? account) : Source(account ?? Accounts.Normal(Pr
             _length = from + end + 1;
             if (LastLimits(buffer.AsSpan(0, end)) is { } r && r.ReadAt > Current.ReadAt) Current = r;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException
-            or KeyNotFoundException or FormatException) { }
+        catch (Exception e) when (IsUnreadable(e)) { }
     }
 
     /// <summary>Finds the newest limits in a piece of a session file.</summary>

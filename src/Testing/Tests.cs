@@ -16,6 +16,7 @@ static class Tests
     {
         ReadsClaude();
         ReadsCodex();
+        SurvivesDamage();
         RepairsSettings();
         LiquidSwings();
         DropsStartAnywhere();
@@ -85,12 +86,63 @@ static class Tests
         }
     }
 
+    /// <summary>Damaged numbers count as a failed read: the app keeps running and keeps the last good numbers.</summary>
+    static void SurvivesDamage()
+    {
+        const string good = """{"primary":{"used_percent":8,"window_minutes":10080,"resets_at":1797903653}}""";
+        foreach (var (what, from, to) in new[]
+            { ("impossible reset time", "1797903653", "99999999999999"), ("reset time that is no whole number", "1797903653", "1.5"),
+              ("length that is no whole number", "10080", "1e99"), ("percentage that is text", ":8", ":\"8\"") })
+        {
+            string bad = good.Replace(from, to);
+
+            var account = new FakeAccount { Answer = good };
+            account.Tick(Now);
+            account.Answer = bad;
+            account.ReadNow = true;
+            account.Tick(Now.AddMinutes(1));
+            Same($"damaged answer, {what}", (account.Current.State, account.Current.Week?.Shown), (ReadState.Failed, 8));
+
+            // the same in a session file, followed by a good line; without a sign-in no program is started
+            string folder = Directory.CreateTempSubdirectory("UsageBubbles").FullName;
+            try
+            {
+                string file = Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "sessions")).FullName, "rollout-1.jsonl");
+                File.WriteAllText(file, "{}\n");
+                using var codex = new CodexSource(folder);
+                codex.Tick(Now);
+                File.AppendAllText(file, Line(bad));
+                codex.Tick(Now);
+                File.AppendAllText(file, Line(good));
+                codex.Tick(Now);
+                Same($"damaged session file, {what}", codex.Current.Week?.Shown, 8);
+            }
+            finally { Directory.Delete(folder, true); }
+        }
+
+        static string Line(string limits) => $$$"""{"timestamp":"2026-12-15T02:41:00Z","payload":{"rate_limits":{{{limits}}}}}""" + "\n";
+    }
+
+    /// <summary>An account whose program gives the answer it is told to.</summary>
+    sealed class FakeAccount() : Source("")
+    {
+        public string Answer = "";
+        protected override string ActivityFolder => "";
+        protected override string SignInFile => "none";
+        protected override Reading ReadAccount(DateTimeOffset now) =>
+            CodexSource.Parse(Json(Answer), "used_percent", "window_minutes", "resets_at", now);
+    }
+
     static void RepairsSettings()
     {
         var s = new Settings { OrangeFrom = 80, RedFrom = 50, UpdateSeconds = 0, Trackers = null! };
         s.Fix();
         Same("settings out of range", (s.OrangeFrom, s.RedFrom, s.UpdateSeconds), (80, 81, 1));
         Same("settings without trackers", s.Trackers.Count, 0);
+
+        s = JsonSerializer.Deserialize("""{"Trackers":[null,{"Name":null}]}""", SettingsJson.Default.Settings)!;
+        s.Fix();
+        Same("settings with an empty tracker and one without a name", (s.Trackers.Count, s.Trackers[0].Name), (1, ""));
     }
 
     /// <summary>The lean in degrees of the front layer, the back layer and the 5-hour bubble must match the approved prototype.</summary>

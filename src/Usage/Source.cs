@@ -58,8 +58,7 @@ abstract class Source(string folder) : IDisposable
         _lastFull = now;
         Reading r;
         try { r = ReadAccount(now); }
-        catch (Exception e) when (e is IOException or JsonException or InvalidOperationException or UnauthorizedAccessException
-            or System.ComponentModel.Win32Exception or TimeoutException or KeyNotFoundException)
+        catch (Exception e) when (IsUnreadable(e) || e is System.ComponentModel.Win32Exception or TimeoutException)
         {
             r = new(ReadState.Failed, null, null, now);
         }
@@ -80,6 +79,10 @@ abstract class Source(string folder) : IDisposable
 
         bool WasReset(Limit? limit) => limit?.Reset is { } at && at <= now && at > _lastFull;
     }
+
+    /// <summary>Whether an error means that a file or answer is missing, locked or damaged, such as a date that cannot exist.</summary>
+    protected static bool IsUnreadable(Exception e) => e is IOException or UnauthorizedAccessException or JsonException
+        or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException or ArgumentOutOfRangeException;
 
     /// <summary>Only the file's date is looked at, so a new sign-in is noticed without reading it.</summary>
     DateTime Stamp() => File.GetLastWriteTimeUtc(SignInFile);

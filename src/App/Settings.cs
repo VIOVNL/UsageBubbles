@@ -81,10 +81,15 @@ sealed class Settings
     public void Fix()
     {
         Trackers ??= []; // "null" in the file
+        Trackers.RemoveAll(t => t == null);
         UpdateSeconds = Math.Clamp(UpdateSeconds, 1, 3600);
         OrangeFrom = Math.Clamp(OrangeFrom, 1, 99);
         RedFrom = Math.Clamp(RedFrom, OrangeFrom + 1, 100);
-        foreach (var t in Trackers) t.Size = Math.Clamp(t.Size, TrackerWindow.MinSize, TrackerWindow.MaxSize);
+        foreach (var t in Trackers)
+        {
+            t.Name ??= "";
+            t.Size = Math.Clamp(t.Size, TrackerWindow.MinSize, TrackerWindow.MaxSize);
+        }
     }
 
     /// <summary>Puts the colours and their percentages back to how they came.</summary>
