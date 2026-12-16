@@ -36,7 +36,7 @@ static class Shots
         [
             Alone(0, Provider.Codex, "Codex", Used(18, null), 8),
             Alone(128, Provider.Claude, "Personal", Used(42, 64), 34),
-            Alone(256, Provider.Claude, "Work", Used(76, 12), 60),
+            Alone(256, Provider.OpenCode, "OpenCode", Used(76, 12), 60),
             Alone(384, Provider.Claude, "Studio", Used(100, null), -1)
         ], Frames);
 
@@ -49,7 +49,7 @@ static class Shots
             int width = 0;
             List<Actor> group = [];
             foreach (var (slice, p, r) in new[]
-                { (Slice.First, Provider.Claude, Used(42, 64)), (Slice.Middle, Provider.Codex, Used(18, null)), (Slice.Last, Provider.Claude, Used(76, 12)) })
+                { (Slice.First, Provider.Claude, Used(42, 64)), (Slice.Middle, Provider.Codex, Used(18, null)), (Slice.Last, Provider.OpenCode, Used(76, 12)) })
             {
                 int left = slice == Slice.First ? 5 : 3, w = left + size + (slice == Slice.Last ? 5 : 3);
                 group.Add(new()

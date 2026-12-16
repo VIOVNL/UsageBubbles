@@ -3,17 +3,20 @@ using static UsageBubbles.Native;
 namespace UsageBubbles;
 
 /// <summary>
-/// The Claude and ChatGPT marks on a 24 x 24 grid, from Lobe Icons (MIT licence, github.com/lobehub/lobe-icons).
+/// The Claude, ChatGPT and OpenCode marks on a 24 x 24 grid, from Lobe Icons (MIT licence, github.com/lobehub/lobe-icons).
 /// Stored as ready-made GDI+ points so nothing has to read SVG at run time.
 /// </summary>
 static unsafe class Logos
 {
-    static nint _claude, _chatGpt;
+    static nint _claude, _chatGpt, _openCode;
 
     /// <summary>Each outline is built once, the first time it is needed, and kept.</summary>
-    public static nint Get(Provider p) => p == Provider.Claude
-        ? _claude != 0 ? _claude : _claude = Build(ClaudePoints, ClaudeTypes)
-        : _chatGpt != 0 ? _chatGpt : _chatGpt = Build(ChatGptPoints, ChatGptTypes);
+    public static nint Get(Provider p) => p switch
+    {
+        Provider.Claude => _claude != 0 ? _claude : _claude = Build(ClaudePoints, ClaudeTypes),
+        Provider.Codex => _chatGpt != 0 ? _chatGpt : _chatGpt = Build(ChatGptPoints, ChatGptTypes),
+        _ => _openCode != 0 ? _openCode : _openCode = Build(OpenCodePoints, OpenCodeTypes)
+    };
 
     static nint Build(ReadOnlySpan<float> points, ReadOnlySpan<byte> types)
     {
@@ -21,6 +24,10 @@ static unsafe class Logos
         fixed (float* p = points) fixed (byte* t = types) GdipCreatePath2(p, t, types.Length, 0, &path);
         return path;
     }
+
+    // a frame: the second rectangle is the hole
+    static ReadOnlySpan<float> OpenCodePoints => [4, 2, 20, 2, 20, 22, 4, 22, 8, 6, 16, 6, 16, 18, 8, 18];
+    static ReadOnlySpan<byte> OpenCodeTypes => [0, 1, 1, 129, 0, 1, 1, 129];
 
     static ReadOnlySpan<float> ClaudePoints =>
     [

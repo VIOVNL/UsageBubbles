@@ -111,11 +111,11 @@ static unsafe class Renderer
         float tint = t.Tint;
 
         // plans without a weekly limit show the 5-hour one in the main circle
-        Limit? main = (r.Week ?? r.Five)?.At(now), inner = r.Week != null && s.ShowFiveHour ? r.Five?.At(now) : null;
+        Limit? main = r.Main(now) ?? r.Five?.At(now), inner = r.Week != null && s.ShowFiveHour ? r.Five?.At(now) : null;
         if (main is not { } m)
         {
             Bubble(g, 50, 47, 4, 0, t.Unknown, face, tint, 2.5f);
-            string label = r.State switch { ReadState.SignedOut => dip >= 44 ? "Sign in" : "?", ReadState.Loading => "...", _ => "!" };
+            string label = r.State switch { ReadState.SignedOut => dip >= 44 ? "Sign in" : "?", ReadState.NoPlan => dip >= 44 ? "No plan" : "-", ReadState.Loading => "...", _ => "!" };
             Text(g, label, label.Length > 3 ? 57 : 64, label.Length > 3 ? 22 : 40, true, text);
             return;
         }
@@ -223,7 +223,7 @@ static unsafe class Renderer
     {
         var (at, r) = BadgePlace(dip);
         float scale = r * 1.42f / 24;
-        // ChatGPT's mark has no colour of its own: black on white in dark, white on black in light
+        // ChatGPT's and OpenCode's marks have no colour of their own: black on white in dark, white on black in light
         var (back, mark) = p == Provider.Claude ? (0xD97757u, 0xFFFFFFu) : dark ? (0xFFFFFFu, 0x16181Cu) : (0x16181Cu, 0xFFFFFFu);
         Disc(g, at, r + BadgeGap, ThemeFor(dark).Face);
         Disc(g, at, r, back);

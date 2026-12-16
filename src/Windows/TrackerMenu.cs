@@ -65,7 +65,7 @@ static unsafe class TrackerMenu
             foreach (var f in free) Add(sub, App.FolderName(p, f), () => App.Add(p, f, t));
             if (free.Count > 0) Line(sub);
             Add(sub, "Sign in to another account...", () => App.AddAndSignIn(p, t));
-            Add(sub, "Choose its folder...", () =>
+            if (p != Provider.OpenCode) Add(sub, "Choose its folder...", () =>
             {
                 if (PickFolder($"Choose the {p} settings folder for this account") is { } f) App.Add(p, f, t);
             });

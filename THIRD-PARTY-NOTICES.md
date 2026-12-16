@@ -1,6 +1,6 @@
 # Third-party notices
 
-The Claude and OpenAI logos are from [Lobe Icons](https://github.com/lobehub/lobe-icons). They are trademarks of their owners.
+The Claude, OpenAI and OpenCode logos are from [Lobe Icons](https://github.com/lobehub/lobe-icons). They are trademarks of their owners.
 
 ```text
 MIT License

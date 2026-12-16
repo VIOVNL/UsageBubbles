@@ -20,7 +20,7 @@ static class Sheet
         Reading[] all =
         [
             Used(42, 84), Used(91, 12), Used(18, null), Used(100, 60), Used(56, 100),
-            new(ReadState.SignedOut, null, null, now), Reading.Empty
+            new(ReadState.SignedOut, null, null, now), new(ReadState.NoPlan, null, null, now), Reading.Empty
         ];
 
         foreach (bool dark in (bool[])[true, false])
@@ -30,7 +30,7 @@ static class Sheet
             foreach (int size in (int[])[110, 76, 64, 48, 32, 24])
             {
                 int x = edge + 10;
-                foreach (var r in size == 110 ? all[..5] : all)
+                foreach (var r in size == 110 ? all[..5] : size == 76 ? all[..7] : all)
                 {
                     Put(x, row, new(size, size, 0, 0, size, size, Slice.Alone), r);
                     x += size + 6;
@@ -48,7 +48,8 @@ static class Sheet
 
             void Put(int x, int y, View view, Reading r)
             {
-                var provider = r.Five == null && r.Week != null ? Provider.Codex : Provider.Claude;
+                var provider = r.State == ReadState.NoPlan || r == all[4] ? Provider.OpenCode
+                    : r.Five == null && r.Week != null ? Provider.Codex : Provider.Claude;
                 var picture = new Picture();
                 picture.Draw(view, new(provider, r, "Personal", new Settings(), dark, now));
                 canvas.Put(x, y, view, picture, new Liquid(), new Rain());

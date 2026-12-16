@@ -5,7 +5,7 @@ using static UsageBubbles.Native;
 
 namespace UsageBubbles;
 
-/// <summary>Reads one account. Passwords and tokens are never opened: the official Claude Code and Codex programs do the asking.</summary>
+/// <summary>Reads one account. Passwords and tokens are never opened: the official Claude Code, Codex and OpenCode programs do the asking.</summary>
 abstract class Source(string folder) : IDisposable
 {
     /// <summary>The shortest time between two full reads: while the account is in use, when it is idle, and after repeated failures.</summary>
@@ -30,8 +30,8 @@ abstract class Source(string folder) : IDisposable
     /// <summary>A folder in which files change while the account is being used on this PC.</summary>
     protected abstract string ActivityFolder { get; }
 
-    /// <summary>The file that exists when the account is signed in. It is never opened.</summary>
-    protected abstract string SignInFile { get; }
+    /// <summary>The file that exists when the account is signed in. It is never opened. Null when the provider has no such file.</summary>
+    protected abstract string? SignInFile { get; }
 
     /// <summary>Asks the provider's program for the usage. This can take seconds.</summary>
     protected abstract Reading ReadAccount(DateTimeOffset now);
@@ -47,9 +47,11 @@ abstract class Source(string folder) : IDisposable
         ReadLocal(activity);
 
         var c = Current;
-        bool reset = WasReset(c.Week) || WasReset(c.Five);
+        bool reset = WasReset(c.Month) || WasReset(c.Week) || WasReset(c.Five);
         bool signInChanged = Stamp() != _signInStamp;
-        bool moved = (reset || _active) && c.State == ReadState.Ok && now - _lastFull >= ActiveGap;
+        // without a sign-in file, activity is the only hint that someone has signed in
+        bool worthAsking = c.State == ReadState.Ok || SignInFile == null && c.State is ReadState.SignedOut or ReadState.NoPlan;
+        bool moved = (reset || _active) && worthAsking && now - _lastFull >= ActiveGap;
         bool due = ReadNow || signInChanged || now >= _nextFull || moved;
         if (!due) return;
 
@@ -85,7 +87,7 @@ abstract class Source(string folder) : IDisposable
         or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException or ArgumentOutOfRangeException;
 
     /// <summary>Only the file's date is looked at, so a new sign-in is noticed without reading it.</summary>
-    DateTime Stamp() => File.GetLastWriteTimeUtc(SignInFile);
+    DateTime Stamp() => SignInFile is { } file ? File.GetLastWriteTimeUtc(file) : default;
 
     protected bool HasSignIn => File.Exists(SignInFile);
 
@@ -102,6 +104,12 @@ abstract class Source(string folder) : IDisposable
         if (Native.WaitForSingleObject(_watch, 0) != Native.WAIT_OBJECT_0) return false;
         Native.FindNextChangeNotification(_watch);
         return true;
+    }
+
+    /// <summary>Ignores what has changed in the folder until now. Windows can have several changes waiting.</summary>
+    protected void ForgetChanges()
+    {
+        for (int i = 0; i < 20 && Changed(); i++) { }
     }
 
     /// <summary>Stops watching the folder.</summary>
@@ -160,5 +168,10 @@ abstract class Source(string folder) : IDisposable
     }
 
     /// <summary>Makes the source that fits a tracker.</summary>
-    public static Source For(TrackerConfig t) => t.Provider == Provider.Claude ? new ClaudeSource(t.Folder) : new CodexSource(t.Folder);
+    public static Source For(TrackerConfig t) => t.Provider switch
+    {
+        Provider.Claude => new ClaudeSource(t.Folder),
+        Provider.Codex => new CodexSource(t.Folder),
+        _ => new OpenCodeSource(t.Folder)
+    };
 }

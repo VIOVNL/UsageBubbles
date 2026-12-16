@@ -16,6 +16,7 @@ static class Tests
     {
         ReadsClaude();
         ReadsCodex();
+        ReadsOpenCode();
         SurvivesDamage();
         RepairsSettings();
         LiquidSwings();
@@ -84,6 +85,29 @@ static class Tests
             string limits = $$"""{"limit_id":"{{id}}","primary":{{window}},"secondary":null}""";
             return $$$"""{"timestamp":"2026-12-15T02:41:00Z","payload":{"type":"token_count","rate_limits":{{{limits}}}}}""";
         }
+    }
+
+    static void ReadsOpenCode()
+    {
+        var r = Parse(Go(34, 12, 40));
+        Same("opencode limits", (r.Five?.Shown, r.Week?.Shown, r.Month?.Shown), (34, 12, 40));
+        Same("opencode reset", r.Week?.Reset, Now.AddDays(3));
+        Same("opencode big circle is the week", r.Main(Now)?.Shown, 12);
+        Same("opencode refuses before 100", Parse(Go(99, 12, 40).Replace("99,\"limited\":false", "99,\"limited\":true")).Five?.Shown, 100);
+        r = Parse(Go(0, 50, 100));
+        Same("opencode month used up", (r.Main(Now)?.Shown, r.Main(Now)?.Reset), (100, Now.AddDays(20)));
+        Same("opencode month over", r.Main(Now.AddDays(21))?.Shown, 0);
+        Same("opencode signed out", Parse("""{"location":{},"data":null}""").State, ReadState.SignedOut);
+        Same("opencode without a plan", Parse("""{"data":{"workspace":{"id":"x"},"budgets":[]}}""").State, ReadState.NoPlan);
+        Same("opencode error", Parse("""{"_tag":"ServiceUnavailableError","message":"x"}""").State, ReadState.Failed);
+
+        static Reading Parse(string text) => OpenCodeSource.Parse(Json(text), Now);
+
+        static string Go(int rolling, int weekly, int monthly) =>
+            $$$"""{"location":{},"data":{"go":{"rolling":{{{Meter(rolling, 0.1)}}},"weekly":{{{Meter(weekly, 3)}}},"monthly":{{{Meter(monthly, 20)}}}},"budgets":[]}}""";
+
+        static string Meter(int percent, double days) =>
+            $$"""{"percent":{{percent}},"limited":false,"resetsAt":{{Now.AddDays(days).ToUnixTimeMilliseconds()}}}""";
     }
 
     /// <summary>Damaged numbers count as a failed read: the app keeps running and keeps the last good numbers.</summary>

@@ -13,7 +13,7 @@
 
   <!-- Shown in the file's properties, in Task Manager and in the list of startup apps -->
   <PropertyGroup>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <AssemblyTitle>Usage Bubbles</AssemblyTitle>
     <Product>Usage Bubbles</Product>
     <Company>Vibe coded with Claude</Company>

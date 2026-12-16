@@ -199,6 +199,7 @@ static unsafe class App
         {
             var found = Accounts.Folders(p);
             if (found.Count == 0 && Accounts.Program(p) != null) found.Add(null);
+            if (p == Provider.OpenCode && trackers.Count > 0) break; // most people use it without a Go plan, so it is only added when it is the only one
             foreach (var f in found) trackers.Add(new() { Provider = p, Folder = f, Name = FolderName(p, f) });
         }
         if (trackers.Count == 0) trackers.Add(new() { Provider = Provider.Claude, Name = "Claude" });
@@ -258,7 +259,7 @@ static unsafe class App
     static void NotInstalled(Provider p) =>
         MessageBox(Window, $"{ProgramName(p)} isn't installed on this PC. Install it, then try again.", Title, MB_ICONINFORMATION);
 
-    static string ProgramName(Provider p) => p == Provider.Claude ? "Claude Code" : "Codex";
+    static string ProgramName(Provider p) => p == Provider.Claude ? "Claude Code" : p.ToString();
 
     /// <summary>Takes a tracker away. The account itself is left alone.</summary>
     public static void Remove(TrackerWindow t)
@@ -315,10 +316,13 @@ static unsafe class App
             {
                 ReadState.Loading => "Reading usage...",
                 ReadState.SignedOut => "Not signed in. Right-click and choose Sign in.",
+                ReadState.NoPlan => "This account has no OpenCode Go plan, so there is no limit to show.",
                 ReadState.NotInstalled => $"{program} isn't installed on this PC.",
+                _ when t.Config.Provider == Provider.OpenCode => "Couldn't read usage from OpenCode. Trying again soon.\nIf this doesn't clear, update OpenCode.",
                 _ => $"Couldn't read usage from {program}. Trying again soon.\nIf this doesn't clear, right-click and sign in again."
             }).ToString();
         }
+        if (r.Month != null) Line("Monthly", r.Month, "");
         Line("Weekly", r.Week, "No weekly limit on this plan");
         Line("5-hour", r.Five, "No 5-hour limit on this plan");
         s.Append($"\nLast read {Renderer.Time(r.ReadAt)}");

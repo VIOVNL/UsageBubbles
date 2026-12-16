@@ -4,12 +4,12 @@ using System.Text.Json;
 namespace UsageBubbles;
 
 /// <summary>Whose usage a tracker shows.</summary>
-enum Provider { Claude, Codex }
+enum Provider { Claude, Codex, OpenCode }
 
 /// <summary>The theme picked in the settings.</summary>
 enum ThemeChoice { MatchWindows, Dark, Light }
 
-/// <summary>One circle on the desktop. Folder is the account's Claude or Codex settings folder; null means the normal one.</summary>
+/// <summary>One circle on the desktop. Folder is where the provider's program keeps the account; null means the normal place.</summary>
 sealed class TrackerConfig
 {
     public Provider Provider { get; set; }
