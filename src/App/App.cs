@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Text;
 using Microsoft.Win32;
 using static UsageBubbles.Native;
 
@@ -49,7 +48,6 @@ static unsafe class App
         Register(HostClass, &Proc);
         // a normal hidden window, because theme and display changes are not sent to message-only windows
         Window = CreateWindowEx(WS_EX_TOOLWINDOW, HostClass, Title, WS_POPUP, 0, 0, 0, 0, 0, 0, Instance, 0);
-        Tip.Create();
         ApplyTheme();
         Motion.Start();
 
@@ -91,13 +89,13 @@ static unsafe class App
     }
 
     /// <summary>Tells Windows about a kind of window and the function that receives its messages.</summary>
-    public static void Register(string name, delegate* unmanaged<nint, uint, nint, nint, nint> proc)
+    public static void Register(string name, delegate* unmanaged<nint, uint, nint, nint, nint> proc, uint style = 0)
     {
         fixed (char* n = name)
         {
             var c = new WNDCLASSEX
             {
-                Size = (uint)sizeof(WNDCLASSEX), Proc = proc, Instance = Instance, Cursor = LoadCursor(0, IDC_ARROW), Name = n
+                Size = (uint)sizeof(WNDCLASSEX), Style = style, Proc = proc, Instance = Instance, Cursor = LoadCursor(0, IDC_ARROW), Name = n
             };
             RegisterClassEx(&c);
         }
@@ -126,6 +124,7 @@ static unsafe class App
                 return 0;
             case WM_DISPLAYCHANGE:
                 ArrangeAll();
+                HoverCard.RefreshIfVisible();
                 return 0;
         }
         return DefWindowProc(h, msg, w, l);
@@ -143,7 +142,6 @@ static unsafe class App
     {
         Dark = Settings.Theme switch { ThemeChoice.Dark => true, ThemeChoice.Light => false, _ => WindowsIsDark() };
         SetMenuTheme(Dark);
-        Tip.SetTheme(Dark);
     }
 
     /// <summary>Applies another theme everywhere.</summary>
@@ -158,6 +156,7 @@ static unsafe class App
     public static void LooksChanged()
     {
         foreach (var t in Trackers) t.Paint();
+        HoverCard.RefreshIfVisible();
         SaveSoon();
     }
 
@@ -259,7 +258,7 @@ static unsafe class App
     static void NotInstalled(Provider p) =>
         MessageBox(Window, $"{ProgramName(p)} isn't installed on this PC. Install it, then try again.", Title, MB_ICONINFORMATION);
 
-    static string ProgramName(Provider p) => p == Provider.Claude ? "Claude Code" : p.ToString();
+    public static string ProgramName(Provider p) => p == Provider.Claude ? "Claude Code" : p.ToString();
 
     /// <summary>Takes a tracker away. The account itself is left alone.</summary>
     public static void Remove(TrackerWindow t)
@@ -301,47 +300,6 @@ static unsafe class App
         }
         foreach (var m in members) TrackerWindow.Arrange([m]);
         SaveSoon();
-    }
-
-    /// <summary>The hover text of a tracker.</summary>
-    public static string Describe(TrackerWindow t)
-    {
-        var r = t.Source.Current;
-        var now = DateTimeOffset.UtcNow;
-        var s = new StringBuilder(t.Config.FullName);
-        string program = ProgramName(t.Config.Provider);
-        if (r.Week == null && r.Five == null)
-        {
-            return s.Append('\n').Append(r.State switch
-            {
-                ReadState.Loading => "Reading usage...",
-                ReadState.SignedOut => "Not signed in. Right-click and choose Sign in.",
-                ReadState.NoPlan => "This account has no OpenCode Go plan, so there is no limit to show.",
-                ReadState.NotInstalled => $"{program} isn't installed on this PC.",
-                _ when t.Config.Provider == Provider.OpenCode => "Couldn't read usage from OpenCode. Trying again soon.\nIf this doesn't clear, update OpenCode.",
-                _ => $"Couldn't read usage from {program}. Trying again soon.\nIf this doesn't clear, right-click and sign in again."
-            }).ToString();
-        }
-        if (r.Month != null) Line("Monthly", r.Month, "");
-        Line("Weekly", r.Week, "No weekly limit on this plan");
-        Line("5-hour", r.Five, "No 5-hour limit on this plan");
-        s.Append($"\nLast read {Renderer.Time(r.ReadAt)}");
-        if (r.State != ReadState.Ok) s.Append(". The latest try failed; trying again soon.");
-        return s.ToString();
-
-        void Line(string name, Limit? limit, string none)
-        {
-            if (limit?.At(now) is not { } l)
-            {
-                s.Append('\n').Append(none);
-                return;
-            }
-            s.Append($"\n{name}: {l.Shown}% used");
-            if (l.Reset is not { } reset) return;
-            var left = reset - now;
-            string wait = left.Days > 0 ? $"{left.Days} d {left.Hours} h" : $"{left.Hours} h {left.Minutes} min";
-            s.Append($", resets {Renderer.Day(reset)} {Renderer.Time(reset)} (in {wait})");
-        }
     }
 
     /// <summary>Adds trackers with made-up numbers for --demo.</summary>

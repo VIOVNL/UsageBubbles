@@ -20,11 +20,14 @@ Windows may warn you the first time, because the file is not signed. Choose **Mo
 
 - **Drag** a circle to move it.
 - **Scroll** over it to make it bigger or smaller.
+- **Hover** over a circle to see its square usage card: provider logo, a ticking clock, coloured percentage, the reset date and time in bold, the time left in plain words such as "3 days 2 hours 5 minutes remaining", and the 5-hour or monthly limit when the account has one. Limits the plan does not have stay out.
 - **Right-click** it for everything else: more accounts, names, groups and settings.
 
 The big circle is your weekly limit and the small one inside is your 5-hour limit. When a limit is full, you see the date and time it resets.
 
 To add OpenCode, right-click a circle and choose **Add OpenCode account**.
+
+![The square hover card for a circle, dark and light](docs/hover.png)
 
 ![Three circles in a group, dark and light](docs/group.png)
 

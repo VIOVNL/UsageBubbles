@@ -13,7 +13,7 @@ static unsafe class TrackerMenu
     /// <summary>Shows the menu at the mouse and carries out what was chosen.</summary>
     public static void Open(TrackerWindow t)
     {
-        Tip.Hide();
+        HoverCard.Hide();
         List<Action> actions = []; // an item's id is its place in this list, counted from 1
         nint menu = CreatePopupMenu();
 

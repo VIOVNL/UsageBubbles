@@ -12,6 +12,8 @@ sealed unsafe class TrackerWindow
 
     const string ClassName = "UsageBubbles";
     const int WheelStep = 120, SizeStep = 6; // one notch of the mouse wheel, and how much it resizes
+    const nint HoverTimerId = 1;
+    const uint HoverDelay = 450; // milliseconds before the hover card opens
 
     static readonly Dictionary<nint, TrackerWindow> All = [];
     static bool _registered;
@@ -27,7 +29,7 @@ sealed unsafe class TrackerWindow
     public Look LastLook;
 
     // dragging: where the mouse and the group's circles were at the start
-    bool _dragging;
+    bool _dragging, _hovering;
     POINT _grab;
     POINT[] _from = [];
     int _wheel;
@@ -58,7 +60,6 @@ sealed unsafe class TrackerWindow
         const uint style = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
         Hwnd = CreateWindowEx(style, ClassName, config.FullName, WS_POPUP, config.X, config.Y, 1, 1, 0, 0, App.Instance, 0);
         All[Hwnd] = this;
-        Tip.Add(Hwnd);
     }
 
 #if DEBUG
@@ -85,7 +86,7 @@ sealed unsafe class TrackerWindow
     public void Close()
     {
         Closed = true;
-        Tip.Remove(Hwnd);
+        HoverCard.HideFor(this);
         All.Remove(Hwnd);
         DestroyWindow(Hwnd);
         FreeCanvas();
@@ -137,6 +138,7 @@ sealed unsafe class TrackerWindow
         };
         _last = next;
         Paint();
+        HoverCard.RefreshIfVisible();
         if (_rain.Busy) Motion.Wake();
 
         // whether the limit has a drop in the air that will bring its new value
@@ -335,6 +337,25 @@ sealed unsafe class TrackerWindow
         App.SaveSoon();
     }
 
+    /// <summary>Starts the short wait before the hover card opens.</summary>
+    void StartHover()
+    {
+        if (_hovering || Closed) return;
+        _hovering = true;
+        var track = new TRACKMOUSEEVENT { Size = (uint)sizeof(TRACKMOUSEEVENT), Flags = TME_LEAVE, Hwnd = Hwnd };
+        TrackMouseEvent(&track);
+        SetTimer(Hwnd, HoverTimerId, HoverDelay, 0);
+    }
+
+    /// <summary>Stops the wait and takes the hover card away.</summary>
+    void EndHover()
+    {
+        if (!_hovering) return;
+        _hovering = false;
+        KillTimer(Hwnd, HoverTimerId);
+        HoverCard.HideFor(this);
+    }
+
     /// <summary>Resizes by whole notches. Fine touchpad scrolling adds up until it makes one.</summary>
     void Scroll(int amount)
     {
@@ -354,10 +375,22 @@ sealed unsafe class TrackerWindow
             case WM_MOUSEACTIVATE:
                 return MA_NOACTIVATE; // never takes focus from the app being used
             case WM_LBUTTONDOWN:
+                t.EndHover();
                 t.StartDrag();
                 return 0;
             case WM_MOUSEMOVE:
                 if (t._dragging) t.Drag();
+                else t.StartHover();
+                return 0;
+            case WM_MOUSELEAVE:
+                t.EndHover();
+                return 0;
+            case WM_TIMER:
+                if (w == HoverTimerId)
+                {
+                    KillTimer(h, HoverTimerId);
+                    if (!t._dragging && !t.Closed) HoverCard.Show(t);
+                }
                 return 0;
             case WM_LBUTTONUP:
 #if DEBUG
@@ -369,18 +402,17 @@ sealed unsafe class TrackerWindow
                 t.EndDrag();
                 return 0;
             case WM_MOUSEWHEEL:
+                t.EndHover();
                 t.Scroll((short)(w >> 16));
                 return 0;
             case WM_RBUTTONUP:
+                t.EndHover();
                 TrackerMenu.Open(t);
                 return 0;
             case WM_DPICHANGED:
                 if (t._dragging) t.Paint();
                 else Arrange(t.Members);
-                return 0;
-            case WM_NOTIFY:
-                var n = (NMTTDISPINFO*)l;
-                if (n->Code == TTN_GETDISPINFO) n->Text = Tip.Text(App.Describe(t));
+                HoverCard.RefreshIfVisible();
                 return 0;
         }
         return DefWindowProc(h, msg, w, l);

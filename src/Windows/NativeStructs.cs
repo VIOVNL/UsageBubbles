@@ -21,13 +21,13 @@ namespace UsageBubbles;
     public int Xppm, Yppm; public uint ClrUsed, ClrImportant, Colors;
 }
 [StructLayout(LayoutKind.Sequential)] struct BLENDFUNCTION { public byte Op, Flags, Alpha, Format; }
-[StructLayout(LayoutKind.Sequential)] unsafe struct TOOLINFO
+[StructLayout(LayoutKind.Sequential)] struct TRACKMOUSEEVENT
 {
-    public uint Size, Flags; public nint Hwnd, Id; public RECT Rect; public nint Instance; public char* Text; public nint Param, Reserved;
+    public uint Size, Flags; public nint Hwnd; public uint Hover;
 }
-[StructLayout(LayoutKind.Sequential)] unsafe struct NMTTDISPINFO
+[StructLayout(LayoutKind.Sequential)] unsafe struct PAINTSTRUCT
 {
-    public nint From, IdFrom; public int Code; public char* Text; public fixed char Buffer[80]; public nint Instance; public uint Flags; public nint Param;
+    public nint Hdc; public int Erase; public RECT Paint; public int Restore, IncUpdate; public fixed byte Reserved[32];
 }
 [StructLayout(LayoutKind.Sequential)] struct NMCUSTOMDRAW
 {

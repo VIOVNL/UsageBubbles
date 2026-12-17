@@ -10,13 +10,14 @@ static unsafe partial class Native
     // The names below are the ones Microsoft's documentation uses, so each can be looked up there.
 
     // window messages
-    public const uint WM_DESTROY = 0x2, WM_CLOSE = 0x10, WM_QUIT = 0x12, WM_ERASEBKGND = 0x14, WM_SETTINGCHANGE = 0x1A,
+    public const uint WM_PAINT = 0xF, WM_DESTROY = 0x2, WM_CLOSE = 0x10, WM_QUIT = 0x12, WM_ERASEBKGND = 0x14, WM_SETTINGCHANGE = 0x1A,
         WM_MOUSEACTIVATE = 0x21, WM_SETFONT = 0x30, WM_NOTIFY = 0x4E, WM_DISPLAYCHANGE = 0x7E, WM_SETICON = 0x80,
         WM_SETCURSOR = 0x20, WM_NCDESTROY = 0x82, WM_GETDLGCODE = 0x87, WM_KEYDOWN = 0x100, WM_CHANGEUISTATE = 0x127,
         WM_UPDATEUISTATE = 0x128, WM_QUERYUISTATE = 0x129,
         WM_COMMAND = 0x111, WM_TIMER = 0x113, WM_CTLCOLOREDIT = 0x133,
         WM_MOUSEMOVE = 0x200, WM_LBUTTONDOWN = 0x201, WM_LBUTTONUP = 0x202, WM_RBUTTONUP = 0x205,
-        WM_MOUSEWHEEL = 0x20A, WM_CAPTURECHANGED = 0x215, WM_POWERBROADCAST = 0x218, WM_DPICHANGED = 0x2E0, WM_APP = 0x8000;
+        WM_MOUSEWHEEL = 0x20A, WM_CAPTURECHANGED = 0x215, WM_POWERBROADCAST = 0x218, WM_MOUSELEAVE = 0x2A3, WM_DPICHANGED = 0x2E0,
+        WM_THEMECHANGED = 0x31A, WM_APP = 0x8000;
     public const nint ICON_SMALL = 0, ICON_BIG = 1, PBT_POWERSETTINGCHANGE = 0x8013, MA_NOACTIVATE = 3;
 
     // window styles and placement
@@ -24,7 +25,7 @@ static unsafe partial class Native
         WS_SYSMENU = 0x80000, WS_TABSTOP = 0x10000, WS_GROUP = 0x20000, WS_CLIPCHILDREN = 0x2000000, WS_CLIPSIBLINGS = 0x4000000;
     public const uint WS_EX_TOPMOST = 0x8, WS_EX_TOOLWINDOW = 0x80, WS_EX_CONTROLPARENT = 0x10000, WS_EX_LAYERED = 0x80000,
         WS_EX_NOACTIVATE = 0x8000000;
-    public const uint SWP_NOSIZE = 1, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10;
+    public const uint SWP_NOSIZE = 1, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, CS_DROPSHADOW = 0x20000;
     public const int SW_SHOWNOACTIVATE = 4, SW_SHOW = 5;
     public const uint MONITOR_DEFAULTTONEAREST = 2, ULW_ALPHA = 2;
     public const uint DWMWA_USE_IMMERSIVE_DARK_MODE = 20, DWMWA_CAPTION_COLOR = 35, DWMWA_TEXT_COLOR = 36;
@@ -43,11 +44,8 @@ static unsafe partial class Native
         DT_VCENTER = 4, DT_SINGLELINE = 0x20, DT_NOPREFIX = 0x800;
     public const int TRANSPARENT = 1;
 
-    // tooltips
-    public const uint TTS_ALWAYSTIP = 1, TTS_NOPREFIX = 2, TTF_IDISHWND = 1, TTF_SUBCLASS = 0x10, TTM_SETDELAYTIME = 0x403,
-        TTM_SETMAXTIPWIDTH = 0x418, TTM_POP = 0x41C, TTM_ADDTOOL = 0x432, TTM_DELTOOL = 0x433;
-    public const int TTDT_AUTOPOP = 2, TTN_GETDISPINFO = -530;
-    public static char* LPSTR_TEXTCALLBACK => (char*)-1;
+    // hover detection
+    public const uint TME_LEAVE = 2;
 
     // menus, message boxes and the folder picker
     public const uint MF_CHECKED = 8, MF_POPUP = 0x10, MF_SEPARATOR = 0x800, TPM_RIGHTBUTTON = 2, TPM_RETURNCMD = 0x100,
@@ -97,6 +95,10 @@ static unsafe partial class Native
     [LibraryImport(User)] public static partial nint SetCursor(nint cursor);
     [LibraryImport(User)] public static partial nint GetFocus();
     [LibraryImport(User)] public static partial int RedrawWindow(nint h, RECT* r, nint region, uint flags);
+    [LibraryImport(User)] public static partial int SetWindowRgn(nint h, nint rgn, int redraw);
+    [LibraryImport(User)] public static partial int TrackMouseEvent(TRACKMOUSEEVENT* e);
+    [LibraryImport(User)] public static partial nint BeginPaint(nint h, PAINTSTRUCT* ps);
+    [LibraryImport(User)] public static partial int EndPaint(nint h, PAINTSTRUCT* ps);
     [LibraryImport(User, EntryPoint = "DrawTextW", StringMarshalling = StringMarshalling.Utf16)]
     public static partial int DrawText(nint dc, string text, int n, RECT* r, uint format);
     [LibraryImport(User)] public static partial uint GetDpiForSystem();
@@ -123,6 +125,9 @@ static unsafe partial class Native
     [LibraryImport(Gdi)] public static partial nint SelectObject(nint dc, nint o);
     [LibraryImport(Gdi)] public static partial int DeleteObject(nint o);
     [LibraryImport(Gdi)] public static partial int BitBlt(nint to, int x, int y, int w, int h, nint from, int fx, int fy, uint op);
+    [LibraryImport(Gdi)] public static partial nint CreateRoundRectRgn(int l, int t, int r, int b, int w, int h);
+    [LibraryImport(Gdi, EntryPoint = "GetTextExtentPoint32W", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int GetTextExtentPoint32(nint dc, string text, int count, SIZE* size);
     [LibraryImport(Gdi)] public static partial int SetBkMode(nint dc, int mode);
     [LibraryImport(Gdi)] public static partial nint CreateSolidBrush(uint c);
     [LibraryImport(Gdi)] public static partial uint SetTextColor(nint dc, uint c);
@@ -164,6 +169,7 @@ static unsafe partial class Native
     [LibraryImport(Plus)] public static partial int GdipSetPixelOffsetMode(nint g, int m);
     [LibraryImport(Plus)] public static partial int GdipTranslateWorldTransform(nint g, float x, float y, int order);
     [LibraryImport(Plus)] public static partial int GdipScaleWorldTransform(nint g, float x, float y, int order);
+    [LibraryImport(Plus)] public static partial int GdipResetWorldTransform(nint g);
     [LibraryImport(Plus)] public static partial int GdipCreateSolidFill(uint argb, nint* b);
     [LibraryImport(Plus)] public static partial int GdipDeleteBrush(nint b);
     [LibraryImport(Plus)] public static partial int GdipCreatePen1(uint argb, float w, int unit, nint* p);
@@ -186,7 +192,7 @@ static unsafe partial class Native
     [LibraryImport(Plus)] public static partial int GdipStringFormatGetGenericTypographic(nint* f);
 
     /// <summary>
-    /// Makes native menus and tooltips follow the app theme. These two exports have no names, so they may be missing on some Windows versions.
+    /// Makes native menus follow the app theme. These two exports have no names, so they may be missing on some Windows versions.
     /// </summary>
     public static void SetMenuTheme(bool dark)
     {

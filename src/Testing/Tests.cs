@@ -19,6 +19,7 @@ static class Tests
         ReadsOpenCode();
         SurvivesDamage();
         RepairsSettings();
+        HoverCardRemaining();
         LiquidSwings();
         DropsStartAnywhere();
         File.WriteAllText(path, Log.ToString());
@@ -167,6 +168,24 @@ static class Tests
         s = JsonSerializer.Deserialize("""{"Trackers":[null,{"Name":null}]}""", SettingsJson.Default.Settings)!;
         s.Fix();
         Same("settings with an empty tracker and one without a name", (s.Trackers.Count, s.Trackers[0].Name), (1, ""));
+    }
+
+    /// <summary>The hover card's countdown reads in full words and leaves out units that are zero.</summary>
+    static void HoverCardRemaining()
+    {
+        Same("hover card: remaining time in full words",
+            HoverCard.Remaining(TimeSpan.FromDays(3) + TimeSpan.FromHours(2) + TimeSpan.FromMinutes(5), out bool resetting),
+            "3 days 2 hours 5 minutes remaining");
+        Same("hover card: future time is not resetting now", resetting, false);
+        Same("hover card: singular units",
+            HoverCard.Remaining(TimeSpan.FromDays(1) + TimeSpan.FromHours(1) + TimeSpan.FromMinutes(1), out _),
+            "1 day 1 hour 1 minute remaining");
+        Same("hover card: zero minutes are omitted",
+            HoverCard.Remaining(TimeSpan.FromDays(6) + TimeSpan.FromHours(23), out _),
+            "6 days 23 hours remaining");
+        Same("hover card: under a minute", HoverCard.Remaining(TimeSpan.FromSeconds(30), out _), "less than a minute remaining");
+        Same("hover card: past reset says resetting now", HoverCard.Remaining(TimeSpan.FromSeconds(-5), out bool past), "resetting now");
+        Same("hover card: past reset flagged", past, true);
     }
 
     /// <summary>The lean in degrees of the front layer, the back layer and the 5-hour bubble must match the approved prototype.</summary>
