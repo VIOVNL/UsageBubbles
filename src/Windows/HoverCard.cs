@@ -16,10 +16,13 @@ static unsafe class HoverCard
     const float W = 272f, H = 272f, Pad = 16f, Cx = W / 2f;
     const nint TickTimer = 1;
     static bool _registered, _shown;
-    static nint _hwnd;
+    static nint _hwnd, _layerDc, _layerDib, _layerOld;
     static TrackerWindow? _anchor;
     static float _scale = 1f;
-    static int _w, _h;
+    static int _w, _h, _x, _y, _layerW, _layerH, _maskW, _maskH;
+    static float _maskScale;
+    static uint* _layerBits;
+    static byte[] _mask = [];
     static readonly Painter P = new();
 
     /// <summary>Whether the card is on screen.</summary>
@@ -32,6 +35,7 @@ static unsafe class HoverCard
         Ensure();
         if (_hwnd == 0) return;
         _anchor = tracker;
+        SetWindowPos(_hwnd, (nint)(-1), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         PlaceAndPaint();
         ShowWindow(_hwnd, SW_SHOWNOACTIVATE);
         _shown = true;
@@ -66,10 +70,10 @@ static unsafe class HoverCard
         if (_hwnd != 0) return;
         if (!_registered)
         {
-            App.Register(ClassName, &Proc, CS_DROPSHADOW);
+            App.Register(ClassName, &Proc);
             _registered = true;
         }
-        const uint ex = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+        const uint ex = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
         _hwnd = CreateWindowEx(ex, ClassName, "Usage Bubbles", WS_POPUP, 0, 0, 1, 1, 0, 0, App.Instance, 0);
     }
 
@@ -85,22 +89,64 @@ static unsafe class HoverCard
         GetMonitorInfo(MonitorFromRect(&bubble, MONITOR_DEFAULTTONEAREST), &info);
         var work = info.Work;
         int gap = (int)MathF.Round(8f * _scale);
-        int x = bubble.L + (px - _w) / 2;
-        x = Math.Clamp(x, work.L + gap, Math.Max(work.L + gap, work.R - _w - gap));
-        int y = bubble.T - _h - gap;
-        if (y < work.T + 4) y = bubble.B + gap;
-        y = Math.Clamp(y, work.T + 4, Math.Max(work.T + 4, work.B - _h - 4));
-        SetWindowPos(_hwnd, (nint)(-1), x, y, _w, _h, SWP_NOACTIVATE);
-        int corner = Math.Max(4, (int)MathF.Round(24f * _scale));
-        nint region = CreateRoundRectRgn(0, 0, _w + 1, _h + 1, corner * 2, corner * 2);
-        if (region != 0) SetWindowRgn(_hwnd, region, 1);
+        _x = bubble.L + (px - _w) / 2;
+        _x = Math.Clamp(_x, work.L + gap, Math.Max(work.L + gap, work.R - _w - gap));
+        _y = bubble.T - _h - gap;
+        if (_y < work.T + 4) _y = bubble.B + gap;
+        _y = Math.Clamp(_y, work.T + 4, Math.Max(work.T + 4, work.B - _h - 4));
         P.Resize(_w, _h, _scale);
-        Redraw();
+        Present();
     }
 
-    static void Redraw()
+    /// <summary>Makes the layered picture the size of the card, if it is not already.</summary>
+    static void EnsureLayer()
     {
-        if (_hwnd != 0) RedrawWindow(_hwnd, null, 0, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+        if (_layerDc != 0 && _layerW == _w && _layerH == _h) return;
+        FreeLayer();
+        var info = new BITMAPINFO { Size = 40, Width = _w, Height = -_h, Planes = 1, Bits = 32 };
+        void* bits;
+        _layerDc = CreateCompatibleDC(0);
+        _layerDib = CreateDIBSection(_layerDc, &info, 0, &bits, 0, 0);
+        if (_layerDib == 0) { FreeLayer(); return; }
+        _layerOld = SelectObject(_layerDc, _layerDib);
+        _layerBits = (uint*)bits;
+        (_layerW, _layerH) = (_w, _h);
+    }
+
+    static void FreeLayer()
+    {
+        if (_layerDib != 0)
+        {
+            SelectObject(_layerDc, _layerOld);
+            DeleteObject(_layerDib);
+        }
+        if (_layerDc != 0) DeleteDC(_layerDc);
+        _layerDc = _layerDib = _layerOld = 0;
+        _layerBits = null;
+        _layerW = _layerH = 0;
+    }
+
+    /// <summary>
+    /// The coverage of the card's rounded rectangle, one value per pixel. Multiplying the picture by this mask gives the
+    /// silhouette a smooth anti-aliased edge instead of a hard, pixelated window region.
+    /// </summary>
+    static void EnsureMask()
+    {
+        if (_maskW == _w && _maskH == _h && _maskScale == _scale && _mask.Length == _w * _h) return;
+        _mask = new byte[_w * _h];
+        (_maskW, _maskH, _maskScale) = (_w, _h, _scale);
+        float r = 24f * _scale, hw = _w / 2f, hh = _h / 2f, ix = hw - r, iy = hh - r;
+        for (int y = 0; y < _h; y++)
+        {
+            float ay = MathF.Abs(y + 0.5f - hh) - iy, oy = MathF.Max(ay, 0f);
+            for (int x = 0; x < _w; x++)
+            {
+                float ax = MathF.Abs(x + 0.5f - hw) - ix, ox = MathF.Max(ax, 0f);
+                float dist = MathF.Sqrt(ox * ox + oy * oy) + MathF.Min(MathF.Max(ax, ay), 0f) - r;
+                float cover = Math.Clamp(0.5f - dist, 0f, 1f);
+                _mask[y * _w + x] = (byte)(cover * 255f + 0.5f);
+            }
+        }
     }
 
     // ---------------------------------------------------------------- content
@@ -179,15 +225,42 @@ static unsafe class HoverCard
 
     // ---------------------------------------------------------------- painting
 
-    static void Paint(nint dc)
+    /// <summary>Draws the card, masks its rounded silhouette and hands it to Windows with per-pixel alpha.</summary>
+    static void Present()
     {
-        if (_anchor is not { } anchor) return;
+        if (_anchor is not { } anchor || _hwnd == 0) return;
         var c = Colors(Palette.Current, App.Dark);
         P.Begin(c.Card);
-        P.Box(0.5f, 0.5f, W - 1f, H - 1f, 24f, c.Card, c.Line);
+        P.Box(0f, 0f, W, H, 24f, c.Card, c.Line);
         DrawCard(P, anchor, c);
         P.End();
-        BitBlt(dc, 0, 0, _w, _h, P.Dc, 0, 0, SRCCOPY);
+
+        EnsureLayer();
+        if (_layerDc == 0) return;
+        BitBlt(_layerDc, 0, 0, _w, _h, P.Dc, 0, 0, SRCCOPY);
+        EnsureMask();
+        for (int i = 0; i < _mask.Length; i++)
+        {
+            byte a = _mask[i];
+            if (a == 255)
+            {
+                _layerBits[i] |= 0xFF000000;
+                continue;
+            }
+            if (a == 0)
+            {
+                _layerBits[i] = 0;
+                continue;
+            }
+            uint v = _layerBits[i];
+            uint b = (v & 0xFF) * a / 255, g = ((v >> 8) & 0xFF) * a / 255, r = ((v >> 16) & 0xFF) * a / 255;
+            _layerBits[i] = ((uint)a << 24) | (r << 16) | (g << 8) | b;
+        }
+        POINT at = new() { X = _x, Y = _y };
+        SIZE size = new() { W = _w, H = _h };
+        POINT zero = default;
+        var blend = new BLENDFUNCTION { Alpha = 255, Format = AC_SRC_ALPHA };
+        UpdateLayeredWindow(_hwnd, 0, &at, &size, _layerDc, &zero, 0, &blend, ULW_ALPHA);
     }
 
     static void DrawCard(Painter p, TrackerWindow t, CardColors c)
@@ -372,23 +445,16 @@ static unsafe class HoverCard
             case WM_ERASEBKGND:
                 return 1;
             case WM_PAINT:
-                PAINTSTRUCT ps = default;
-                nint dc = BeginPaint(h, &ps);
-                if (dc != 0)
-                {
-                    Paint(dc);
-                    EndPaint(h, &ps);
-                }
                 return 0;
             case WM_TIMER:
-                if (w == TickTimer && _anchor != null && _shown) Redraw();
+                if (w == TickTimer && _anchor != null && _shown) Present();
                 return 0;
             case WM_DPICHANGED:
                 if (_anchor != null) PlaceAndPaint();
                 return 0;
             case WM_SETTINGCHANGE:
             case WM_THEMECHANGED:
-                Redraw();
+                Present();
                 return 0;
         }
         return DefWindowProc(h, msg, w, l);

@@ -89,13 +89,13 @@ static unsafe class App
     }
 
     /// <summary>Tells Windows about a kind of window and the function that receives its messages.</summary>
-    public static void Register(string name, delegate* unmanaged<nint, uint, nint, nint, nint> proc, uint style = 0)
+    public static void Register(string name, delegate* unmanaged<nint, uint, nint, nint, nint> proc)
     {
         fixed (char* n = name)
         {
             var c = new WNDCLASSEX
             {
-                Size = (uint)sizeof(WNDCLASSEX), Style = style, Proc = proc, Instance = Instance, Cursor = LoadCursor(0, IDC_ARROW), Name = n
+                Size = (uint)sizeof(WNDCLASSEX), Proc = proc, Instance = Instance, Cursor = LoadCursor(0, IDC_ARROW), Name = n
             };
             RegisterClassEx(&c);
         }

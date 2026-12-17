@@ -25,7 +25,7 @@ static unsafe partial class Native
         WS_SYSMENU = 0x80000, WS_TABSTOP = 0x10000, WS_GROUP = 0x20000, WS_CLIPCHILDREN = 0x2000000, WS_CLIPSIBLINGS = 0x4000000;
     public const uint WS_EX_TOPMOST = 0x8, WS_EX_TOOLWINDOW = 0x80, WS_EX_CONTROLPARENT = 0x10000, WS_EX_LAYERED = 0x80000,
         WS_EX_NOACTIVATE = 0x8000000;
-    public const uint SWP_NOSIZE = 1, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, CS_DROPSHADOW = 0x20000;
+    public const uint SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10;
     public const int SW_SHOWNOACTIVATE = 4, SW_SHOW = 5;
     public const uint MONITOR_DEFAULTTONEAREST = 2, ULW_ALPHA = 2;
     public const uint DWMWA_USE_IMMERSIVE_DARK_MODE = 20, DWMWA_CAPTION_COLOR = 35, DWMWA_TEXT_COLOR = 36;
@@ -95,10 +95,7 @@ static unsafe partial class Native
     [LibraryImport(User)] public static partial nint SetCursor(nint cursor);
     [LibraryImport(User)] public static partial nint GetFocus();
     [LibraryImport(User)] public static partial int RedrawWindow(nint h, RECT* r, nint region, uint flags);
-    [LibraryImport(User)] public static partial int SetWindowRgn(nint h, nint rgn, int redraw);
     [LibraryImport(User)] public static partial int TrackMouseEvent(TRACKMOUSEEVENT* e);
-    [LibraryImport(User)] public static partial nint BeginPaint(nint h, PAINTSTRUCT* ps);
-    [LibraryImport(User)] public static partial int EndPaint(nint h, PAINTSTRUCT* ps);
     [LibraryImport(User, EntryPoint = "DrawTextW", StringMarshalling = StringMarshalling.Utf16)]
     public static partial int DrawText(nint dc, string text, int n, RECT* r, uint format);
     [LibraryImport(User)] public static partial uint GetDpiForSystem();
@@ -125,7 +122,6 @@ static unsafe partial class Native
     [LibraryImport(Gdi)] public static partial nint SelectObject(nint dc, nint o);
     [LibraryImport(Gdi)] public static partial int DeleteObject(nint o);
     [LibraryImport(Gdi)] public static partial int BitBlt(nint to, int x, int y, int w, int h, nint from, int fx, int fy, uint op);
-    [LibraryImport(Gdi)] public static partial nint CreateRoundRectRgn(int l, int t, int r, int b, int w, int h);
     [LibraryImport(Gdi, EntryPoint = "GetTextExtentPoint32W", StringMarshalling = StringMarshalling.Utf16)]
     public static partial int GetTextExtentPoint32(nint dc, string text, int count, SIZE* size);
     [LibraryImport(Gdi)] public static partial int SetBkMode(nint dc, int mode);

@@ -25,10 +25,6 @@ namespace UsageBubbles;
 {
     public uint Size, Flags; public nint Hwnd; public uint Hover;
 }
-[StructLayout(LayoutKind.Sequential)] unsafe struct PAINTSTRUCT
-{
-    public nint Hdc; public int Erase; public RECT Paint; public int Restore, IncUpdate; public fixed byte Reserved[32];
-}
 [StructLayout(LayoutKind.Sequential)] struct NMCUSTOMDRAW
 {
     public nint From, IdFrom; public int Code, Padding; public uint Stage; public nint Dc; public RECT Rect; public nint Item; public uint State; public nint Param;
