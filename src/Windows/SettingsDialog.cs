@@ -7,12 +7,12 @@ namespace UsageBubbles;
 sealed unsafe class SettingsDialog : Dialog
 {
     // control ids; numbers of the same kind follow each other
-    const int StartUp = 10, FiveHour = 11, Theme = 20, Less = 30, More = 31, Reset = 40, Swatch = 50, Handle1 = 60, Handle2 = 61;
+    const int StartUp = 10, FiveHour = 11, Swap = 12, Theme = 20, Less = 30, More = 31, Reset = 40, Swatch = 50, Handle1 = 60, Handle2 = 61;
 
     // the layout: everything inside the cards lies between Left and Right
     const float Left = 31, Right = 341;
-    const float BarX = 33, BarW = 306, BarY = 306, BarH = 26; // the colour bar
-    const float HandleW = 14, HandleY = 300, HandleH = 38;
+    const float BarX = 33, BarW = 306, BarY = 363, BarH = 26; // the colour bar
+    const float HandleW = 14, HandleY = 357, HandleH = 38;
 
     static readonly (string Name, ThemeChoice Choice, float X, float W)[] Themes =
         [("Windows", ThemeChoice.MatchWindows, 154, 78), ("Light", ThemeChoice.Light, 232, 54), ("Dark", ThemeChoice.Dark, 286, 52)];
@@ -35,23 +35,25 @@ sealed unsafe class SettingsDialog : Dialog
         else _open = new SettingsDialog();
     }
 
-    SettingsDialog() : base("Usage Bubbles settings", 372, 408)
+    SettingsDialog() : base("Usage Bubbles settings", 372, 465)
     {
         var s = App.Settings;
         Button("Start with Windows", StartUp, 296, 16, 50, 30, BS_AUTOCHECKBOX);
         Button("Show the 5-hour limit", FiveHour, 296, 69, 50, 30, BS_AUTOCHECKBOX);
+        Button("Swap 5-hour and weekly", Swap, 296, 124, 50, 30, BS_AUTOCHECKBOX);
         Check(StartUp, Startup.IsOn);
         Check(FiveHour, s.ShowFiveHour);
+        Check(Swap, s.SwapLimits);
 
         for (int i = 0; i < Themes.Length; i++)
         {
             var t = Themes[i];
-            Button("Theme: " + t.Name, Theme + i, t.X, 135, t.W, 26, BS_AUTORADIOBUTTON | (i == 0 ? WS_GROUP : 0));
+            Button("Theme: " + t.Name, Theme + i, t.X, 192, t.W, 26, BS_AUTORADIOBUTTON | (i == 0 ? WS_GROUP : 0));
             Check(Theme + i, s.Theme == t.Choice);
         }
-        Button("Update less often", More, 309, 185, 32, 32, WS_GROUP);
-        Button("Update more often", Less, 233, 185, 32, 32);
-        Button("Reset colours", Reset, 297, 250, 48, 24);
+        Button("Update less often", More, 309, 242, 32, 32, WS_GROUP);
+        Button("Update more often", Less, 233, 242, 32, 32);
+        Button("Reset colours", Reset, 297, 307, 48, 24);
 
         // the handles come first, so that they lie on top of the colours
         foreach (int id in (int[])[Handle1, Handle2])
@@ -68,39 +70,43 @@ sealed unsafe class SettingsDialog : Dialog
     {
         var s = App.Settings;
 
-        p.Box(16, 4, 340, 107, 8, c.Card, c.Line);
+        p.Box(16, 4, 340, 164, 8, c.Card, c.Line);
         p.Text("Start with Windows", Left, 31, 240, c.Ink);
         Switch(StartUp, 31);
         p.Line(17, 57, 338, c.Line);
         p.Text("Show the 5-hour limit", Left, 76, 240, c.Ink);
         p.Small("For accounts that have one", Left, 94, 240, c.Soft);
         Switch(FiveHour, 84);
+        p.Line(17, 112, 338, c.Line);
+        p.Text("Swap 5-hour and weekly", Left, 131, 240, c.Ink);
+        p.Small("Put 5-hour in the big circle", Left, 149, 240, c.Soft);
+        Switch(Swap, 139);
 
-        p.Box(16, 121, 340, 107, 8, c.Card, c.Line);
-        p.Text("Theme", Left, 148, 100, c.Ink);
-        p.Box(151, 132, 190, 32, 6, c.Well);
+        p.Box(16, 178, 340, 107, 8, c.Card, c.Line);
+        p.Text("Theme", Left, 205, 100, c.Ink);
+        p.Box(151, 189, 190, 32, 6, c.Well);
         for (int i = 0; i < Themes.Length; i++)
         {
             var t = Themes[i];
             bool on = Checked(Theme + i);
-            if (on) p.Box(t.X, 135, t.W, 26, 4, c.Pick, App.Dark ? c.Pick : c.Line);
-            p.Text(t.Name, t.X, 148, t.W, on || Hot == Theme + i ? c.Ink : c.Soft, Align.Centre);
-            if (Focused(Theme + i)) p.Ring(t.X, 135, t.W, 26, 4, c.Ink);
+            if (on) p.Box(t.X, 192, t.W, 26, 4, c.Pick, App.Dark ? c.Pick : c.Line);
+            p.Text(t.Name, t.X, 205, t.W, on || Hot == Theme + i ? c.Ink : c.Soft, Align.Centre);
+            if (Focused(Theme + i)) p.Ring(t.X, 192, t.W, 26, 4, c.Ink);
         }
-        p.Line(17, 174, 338, c.Line);
-        p.Text("Update every", Left, 201, 150, c.Ink);
-        p.Box(233, 185, 108, 32, 6, c.Well);
+        p.Line(17, 231, 338, c.Line);
+        p.Text("Update every", Left, 258, 150, c.Ink);
+        p.Box(233, 242, 108, 32, 6, c.Well);
         Step(Less, 249, false, s.UpdateSeconds > Intervals[0]);
         Step(More, 325, true, s.UpdateSeconds < Intervals[^1]);
-        p.Text(Interval(s.UpdateSeconds), 265, 201, 44, c.Ink, Align.Centre);
+        p.Text(Interval(s.UpdateSeconds), 265, 258, 44, c.Ink, Align.Centre);
 
-        p.Box(16, 238, 340, 154, 8, c.Card, c.Line);
-        p.Text("Colours", Left, 262, 150, c.Ink);
-        p.Small("Reset", 241, 262, 100, Hot == Reset ? c.Ink : c.Soft, Align.Right);
-        if (Focused(Reset)) p.Ring(301, 250, 44, 24, 4, c.Ink);
+        p.Box(16, 295, 340, 154, 8, c.Card, c.Line);
+        p.Text("Colours", Left, 319, 150, c.Ink);
+        p.Small("Reset", 241, 319, 100, Hot == Reset ? c.Ink : c.Soft, Align.Right);
+        if (Focused(Reset)) p.Ring(301, 307, 44, 24, 4, c.Ink);
         Bar();
-        p.Small("Drag a handle to move where a colour starts.", Left + 2, 354, 300, c.Soft);
-        p.Small("Click a colour to change it.", Left + 2, 370, 300, c.Soft);
+        p.Small("Drag a handle to move where a colour starts.", Left + 2, 411, 300, c.Soft);
+        p.Small("Click a colour to change it.", Left + 2, 427, 300, c.Soft);
 
         void Switch(int id, float middle)
         {
@@ -114,9 +120,9 @@ sealed unsafe class SettingsDialog : Dialog
         void Step(int id, float middle, bool plus, bool possible)
         {
             uint color = !possible ? c.Line : Hot == id ? c.Ink : c.Soft;
-            p.Box(middle - 5, 201, 10, 1.5f, 0, color);
-            if (plus) p.Box(middle - .75f, 196.75f, 1.5f, 10, 0, color);
-            if (Focused(id)) p.Ring(middle - 16, 185, 32, 32, 6, c.Ink);
+            p.Box(middle - 5, 258, 10, 1.5f, 0, color);
+            if (plus) p.Box(middle - .75f, 253.75f, 1.5f, 10, 0, color);
+            if (Focused(id)) p.Ring(middle - 16, 242, 32, 32, 6, c.Ink);
         }
 
         void Bar()
@@ -132,14 +138,14 @@ sealed unsafe class SettingsDialog : Dialog
             }
             foreach (var (id, x) in new[] { (Handle1, a), (Handle2, b) })
             {
-                p.Box(x - 5, 302, 10, 34, 5, c.Card);
-                p.Box(x - 2, 305, 4, 28, 2, Hot == id || _dragging == id ? c.Accent : c.Ink);
+                p.Box(x - 5, 359, 10, 34, 5, c.Card);
+                p.Box(x - 2, 362, 4, 28, 2, Hot == id || _dragging == id ? c.Accent : c.Ink);
                 if (Focused(id)) p.Ring(x - 7, HandleY, HandleW, HandleH, 5, c.Ink);
             }
             // the numbers move apart when the handles come close to each other
             float apart = Math.Max(0, 40 - (b - a)) / 2;
-            p.Text($"{s.OrangeFrom}%", Math.Max(a - apart, 47) - 30, 286, 60, c.Ink, Align.Centre);
-            p.Text($"{s.RedFrom}%", Math.Min(b + apart, 325) - 30, 286, 60, c.Ink, Align.Centre);
+            p.Text($"{s.OrangeFrom}%", Math.Max(a - apart, 47) - 30, 343, 60, c.Ink, Align.Centre);
+            p.Text($"{s.RedFrom}%", Math.Min(b + apart, 325) - 30, 343, 60, c.Ink, Align.Centre);
         }
     }
 
@@ -177,6 +183,10 @@ sealed unsafe class SettingsDialog : Dialog
                 break;
             case FiveHour:
                 s.ShowFiveHour = Checked(FiveHour);
+                App.LooksChanged();
+                break;
+            case Swap:
+                s.SwapLimits = Checked(Swap);
                 App.LooksChanged();
                 break;
             case >= Theme and < Theme + 3:

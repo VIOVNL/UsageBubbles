@@ -152,7 +152,8 @@ sealed unsafe class TrackerWindow
                     if (d.Five == five) d.To = after.Value;
                 return true;
             }
-            int bowl = five && _shown.Week != null ? 1 : 0;
+            bool swap = App.Settings.SwapLimits && App.Settings.ShowFiveHour && _shown.Week != null && _shown.Five != null;
+            int bowl = swap ? (five ? 0 : 1) : five && _shown.Week != null ? 1 : 0;
             if (rise < SmallestRise || !Motion.Drops || (bowl == 0 ? _picture.Main : _picture.Inner).R == 0)
             {
                 _rain.Drops.RemoveAll(d => d.Five == five); // they would bring back an old value

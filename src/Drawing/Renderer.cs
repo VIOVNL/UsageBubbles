@@ -112,6 +112,7 @@ static unsafe class Renderer
 
         // plans without a weekly limit show the 5-hour one in the main circle
         Limit? main = r.Main(now) ?? r.Five?.At(now), inner = r.Week != null && s.ShowFiveHour ? r.Five?.At(now) : null;
+        if (s.SwapLimits && main is not null && inner is not null) (main, inner) = (inner, main);
         if (main is not { } m)
         {
             Bubble(g, 50, 47, 4, 0, t.Unknown, face, tint, 2.5f);
@@ -138,26 +139,26 @@ static unsafe class Renderer
                 Text(g, Time(reset), 66, 34, true, text);
             }
         }
-        else if (inner is { Shown: >= 100, Reset: { } five })
+        else if (inner is { Shown: >= 100, Reset: { } innerReset })
         {
-            // the 5-hour bubble grows to make room for its reset
+            // the inner bubble grows to make room for its reset
             uint c = ColorFor(s, 100, dark);
             if (big)
             {
                 Percent(g, p, 25, 21, text);
                 Bubble(g, 62, 29, 2.5f, 100, c, face, .6f, 3);
-                Text(g, Day(five), 52, 15, false, text);
-                Text(g, Time(five), 74, 24, true, text);
+                Text(g, Day(innerReset), 52, 15, false, text);
+                Text(g, Time(innerReset), 74, 24, true, text);
             }
             else
             {
                 Bubble(g, 55, 36, 4, 100, c, face, .6f, 3);
                 if (dip >= 44)
                 {
-                    Text(g, Day(five), 43, 20, false, text);
-                    Text(g, Time(five), 67, 29, true, text);
+                    Text(g, Day(innerReset), 43, 20, false, text);
+                    Text(g, Time(innerReset), 67, 29, true, text);
                 }
-                else Text(g, Time(five), 66, 31, true, text);
+                else Text(g, Time(innerReset), 66, 31, true, text);
             }
         }
         else if (inner is { } i)
@@ -189,7 +190,7 @@ static unsafe class Renderer
     }
 
     /// <summary>
-    /// The first bubble drawn is the big circle, the next one the 5-hour bubble inside it. Smaller trackers get taller waves so they still show.
+    /// The first bubble drawn is the big circle, the next one the smaller bubble inside it. Smaller trackers get taller waves so they still show.
     /// </summary>
     static void Bubble(nint g, float cy, float r, float line, double level, uint color, uint face, float tint, float gap)
     {

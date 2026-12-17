@@ -12,7 +12,7 @@ sealed class Rain
     /// <summary>A place where a drop landed, and how many seconds ago.</summary>
     public struct Hit { public float X, T, Power; }
 
-    /// <summary>A round piece of liquid in the air. Bowl 0 is the big circle, 1 the 5-hour bubble.</summary>
+    /// <summary>A round piece of liquid in the air. Bowl 0 is the big circle, 1 the bubble inside it.</summary>
     public struct Ball { public int Bowl; public float X, Y, Vx, Vy, Size, Tail, T; }
 
     /// <summary>A drop on its way down.</summary>
@@ -114,7 +114,7 @@ sealed class Rain
                 if (d.Y + d.Size * .6f < y || d.T < Forming * .6f) continue;
                 Splash(d, b, l, u, y);
             }
-            Drops.RemoveAt(i--); // also when its bubble has gone, for example because the 5-hour limit was switched off
+            Drops.RemoveAt(i--); // also when its bubble has gone, for example because the inner limit was switched off
             landed.Add(d);
         }
 

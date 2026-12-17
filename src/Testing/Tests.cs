@@ -20,6 +20,7 @@ static class Tests
         SurvivesDamage();
         RepairsSettings();
         HoverCardRemaining();
+        SwapsLimits();
         LiquidSwings();
         DropsStartAnywhere();
         File.WriteAllText(path, Log.ToString());
@@ -186,6 +187,47 @@ static class Tests
         Same("hover card: under a minute", HoverCard.Remaining(TimeSpan.FromSeconds(30), out _), "less than a minute remaining");
         Same("hover card: past reset says resetting now", HoverCard.Remaining(TimeSpan.FromSeconds(-5), out bool past), "resetting now");
         Same("hover card: past reset flagged", past, true);
+    }
+
+    /// <summary>Swapping puts the 5-hour limit in the big circle and the weekly one in the small bubble inside it.</summary>
+    static unsafe void SwapsLimits()
+    {
+        var now = Now;
+        var reading = new Reading(ReadState.Ok, new Limit(42, now.AddDays(3)), new Limit(84, now.AddHours(4)), now);
+        var view = new View(120, 120, 0, 0, 120, 120, Slice.Alone);
+        var bits = new uint[120 * 120];
+
+        (double Main, double Inner) Levels(bool swap, bool showFive = true)
+        {
+            Bowl main, inner;
+            var settings = new Settings { SwapLimits = swap, ShowFiveHour = showFive };
+            fixed (uint* p = bits)
+                Renderer.Draw(p, view, new Scene(Provider.Claude, reading, "Test", settings, true, now), false, out main, out inner);
+            return (Math.Round(main.Level), Math.Round(inner.Level));
+        }
+
+        Same("swap: weekly big, 5-hour inside by default", Levels(false), (42.0, 84.0));
+        Same("swap: 5-hour big, weekly inside", Levels(true), (84.0, 42.0));
+        Same("swap: hidden 5-hour keeps weekly big", Levels(true, false), (42.0, 0.0));
+
+        Bowl main1, inner1, main2, inner2;
+        var fiveOnly = reading with { Week = null };
+        fixed (uint* p = bits)
+            Renderer.Draw(p, view, new Scene(Provider.Claude, fiveOnly, "Test", new Settings { SwapLimits = true }, true, now), false, out main1, out inner1);
+        Same("swap: 5-hour-only account stays in the big circle", (Math.Round(main1.Level), inner1.R), (84.0, 0f));
+
+        var weekOnly = reading with { Five = null };
+        fixed (uint* p = bits)
+            Renderer.Draw(p, view, new Scene(Provider.Claude, weekOnly, "Test", new Settings { SwapLimits = true }, true, now), false, out main2, out inner2);
+        Same("swap: weekly-only account stays in the big circle", (Math.Round(main2.Level), inner2.R), (42.0, 0f));
+
+        Same("swap: hover card shows 5-hour first", string.Join("/", HoverCard.Limits(reading, now, true).Select(l => l.Label)), "5-hour/Weekly");
+        Same("swap: hover card keeps weekly first by default", string.Join("/", HoverCard.Limits(reading, now, false).Select(l => l.Label)), "Weekly/5-hour");
+        var openCode = reading with { Month = new Limit(40, now.AddDays(20)) };
+        Same("swap: monthly stays in front of the swapped pair", string.Join("/", HoverCard.Limits(openCode, now, true).Select(l => l.Label)), "Monthly/5-hour/Weekly");
+
+        var saved = JsonSerializer.Deserialize("""{"SwapLimits":true}""", SettingsJson.Default.Settings)!;
+        Same("swap: setting is saved", saved.SwapLimits, true);
     }
 
     /// <summary>The lean in degrees of the front layer, the back layer and the 5-hour bubble must match the approved prototype.</summary>

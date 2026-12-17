@@ -22,7 +22,7 @@ sealed unsafe class Picture
     /// <summary>The big circle.</summary>
     public ref readonly Bowl Main => ref _main;
 
-    /// <summary>The 5-hour bubble inside it. Its radius is 0 when there is none.</summary>
+    /// <summary>The smaller bubble inside it. Its radius is 0 when there is none.</summary>
     public ref readonly Bowl Inner => ref _inner;
 
     /// <summary>Whether a next frame would look different.</summary>
@@ -167,7 +167,7 @@ sealed unsafe class Picture
             {
                 float u = (x + .5f - _view.Left) * unit, v = (y + .5f - _view.Top) * unit;
                 if (!Within(u - 50, v - b.Cy, b.R)) continue;
-                // behind the 5-hour bubble and the logo
+                // behind the inner bubble and the logo
                 if (Within(u - 50, v - _inner.Cy, hole) || Within(u - badge, v - badge, badgeR)) continue;
 
                 float dx = MathF.Abs(u - 50 - p.X), dy = v - b.Cy - p.Y;

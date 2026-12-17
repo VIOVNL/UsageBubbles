@@ -21,7 +21,7 @@ Windows may warn you the first time, because the file is not signed. Choose **Mo
 - **Drag** a circle to move it.
 - **Scroll** over it to make it bigger or smaller.
 - **Hover** over a circle to see its square usage card: provider logo, a ticking clock, coloured percentage, the reset date and time in bold, the time left in plain words such as "3 days 2 hours 5 minutes remaining", and the 5-hour or monthly limit when the account has one. Limits the plan does not have stay out.
-- **Right-click** it for everything else: more accounts, names, groups and settings.
+- **Right-click** it for everything else: more accounts, names, groups and settings. In **Settings** you can also hide the 5-hour limit or swap the 5-hour and weekly limits so the 5-hour one sits in the big circle.
 
 The big circle is your weekly limit and the small one inside is your 5-hour limit. When a limit is full, you see the date and time it resets.
 

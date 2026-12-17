@@ -263,6 +263,21 @@ static unsafe class HoverCard
         UpdateLayeredWindow(_hwnd, 0, &at, &size, _layerDc, &zero, 0, &blend, ULW_ALPHA);
     }
 
+    /// <summary>The limits the account has, in the order the card shows them: monthly, weekly, 5-hour; weekly and 5-hour swap when asked.</summary>
+    internal static List<(string Label, Limit Value)> Limits(Reading r, DateTimeOffset now, bool swap)
+    {
+        var limits = new List<(string Label, Limit Value)>(3);
+        if (r.Month?.At(now) is { } month) limits.Add(("Monthly", month));
+        if (r.Week?.At(now) is { } week) limits.Add(("Weekly", week));
+        if (r.Five?.At(now) is { } five) limits.Add(("5-hour", five));
+        if (swap)
+        {
+            int weekly = limits.FindIndex(l => l.Label == "Weekly"), fiveHour = limits.FindIndex(l => l.Label == "5-hour");
+            if (weekly >= 0 && fiveHour >= 0) (limits[weekly], limits[fiveHour]) = (limits[fiveHour], limits[weekly]);
+        }
+        return limits;
+    }
+
     static void DrawCard(Painter p, TrackerWindow t, CardColors c)
     {
         var s = App.Settings;
@@ -271,13 +286,7 @@ static unsafe class HoverCard
         var r = t.Source.Current;
         bool dark = App.Dark;
 
-        var month = r.Month?.At(now);
-        var week = r.Week?.At(now);
-        var five = r.Five?.At(now);
-        var limits = new List<(string Label, Limit Value)>(3);
-        if (month is { } mo) limits.Add(("Monthly", mo));
-        if (week is { } we) limits.Add(("Weekly", we));
-        if (five is { } fi) limits.Add(("5-hour", fi));
+        var limits = Limits(r, now, s.SwapLimits);
 
         // centered header: provider logo + account name
         string name = cfg.Name.Length > 0 ? cfg.Name : ProviderName(cfg.Provider);
